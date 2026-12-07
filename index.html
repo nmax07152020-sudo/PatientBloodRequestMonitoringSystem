@@ -41,9 +41,8 @@
    <div class="field"><label>PASSWORD</label><input id="loginPass" type="password" required autocomplete="current-password" placeholder="Enter password"></div>
    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#657789;margin:10px 0 16px"><input type="checkbox" id="showPass" style="width:auto"> Show password</label>
    <button class="btn btn-primary" type="submit" style="width:100%;padding:12px">SIGN IN</button>
-   <button class="btn btn-light" type="button" onclick="enterDemo()" style="width:100%;padding:11px;margin-top:9px">OPEN DEMO DASHBOARD</button>
   </form>
-  <div class="demo-hint">Demo credentials: <b>admin</b> / <b>admin123</b></div>
+  <div class="demo-hint">Initial login: <b>admin</b> / <b>admin123</b><br>Change the default password after your first login.</div>
   <div class="demo-hint">Authorized Personnel Only</div>
  </div>
 </div>
@@ -52,22 +51,20 @@
   <div class="modalhead"><h3>＋ New Blood Request</h3><button class="xbtn" type="button" onclick="closeRequest()">✕</button></div>
   <form id="requestForm">
    <div class="fieldgrid">
-    <div class="field"><label>Patient Full Name *</label><input name="patient" required placeholder="Enter patient full name"></div>
-    <div class="field"><label>Patient ID / Hospital Number</label><input name="patientId" placeholder="e.g. BR-2026-007"></div>
-    <div class="field"><label>Patient Contact Number</label><input name="contactNumber" type="tel" placeholder="09XXXXXXXXX"></div>
-    <div class="field"><label>Contact Person / Guardian</label><input name="contactPerson" placeholder="Name of contact person"></div>
-    <div class="field"><label>Date of Birth</label><input name="birthdate" type="date"></div>
-    <div class="field"><label>Sex</label><select name="sex"><option value="">Select sex</option><option>Male</option><option>Female</option></select></div>
-    <div class="field"><label>Barangay</label><select name="barangay"><option value="">Select barangay</option><option>Bagong Nayon</option><option>Beverly Hills</option><option>Calawis</option><option>Cupang</option><option>Dalig</option><option>Dela Paz</option><option>Inarawan</option><option>Mambugan</option><option>Mayamot</option><option>Muntindilaw</option><option>San Isidro</option><option>San Jose</option><option>San Juan</option><option>San Luis</option><option>San Roque</option><option>Santa Cruz</option></select></div>
-    <div class="field"><label>Blood Type *</label><select name="blood" required><option value="">Select blood type</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
-    <div class="field"><label>Number of Bags Requested *</label><input name="bags" type="number" min="1" step="1" required placeholder="e.g. 2"></div>
-    <div class="field"><label>Requesting Hospital *</label><input name="hospital" required placeholder="Hospital / facility name"></div>
-    <div class="field"><label>Requesting Doctor *</label><input name="doctor" required placeholder="Dr. Full Name"></div>
-    <div class="field"><label>Request Date *</label><input name="date" type="date" required></div>
-    <div class="field"><label>Request Status</label><select name="status"><option>Pending</option><option>Partial</option><option>Released</option></select></div>
+    <div class="field"><label>Patient Number *</label><input name="patientNumber" required placeholder="e.g. BR-2026-0001"></div>
+    <div class="field"><label>Patient Full Name *</label><input name="patientName" required placeholder="Enter complete patient name"></div>
+    <div class="field"><label>Age *</label><input name="age" type="number" min="0" max="120" step="1" required placeholder="Age in years"></div>
+    <div class="field"><label>Gender *</label><select name="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option></select></div>
+    <div class="field"><label>Date Request *</label><input name="dateRequest" type="date" required></div>
+    <div class="field"><label>Number of Blood Units Request *</label><input name="unitsRequested" type="number" min="1" step="1" required placeholder="e.g. 2"></div>
+    <div class="field"><label>Blood Type *</label><select name="bloodType" required><option value="">Select blood type</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+    <div class="field"><label>Barangay *</label><select name="barangay" required><option value="">Select barangay</option><option>Bagong Nayon</option><option>Beverly Hills</option><option>Calawis</option><option>Cupang</option><option>Dalig</option><option>Dela Paz</option><option>Inarawan</option><option>Mambugan</option><option>Mayamot</option><option>Muntindilaw</option><option>San Isidro</option><option>San Jose</option><option>San Juan</option><option>San Luis</option><option>San Roque</option><option>Santa Cruz</option></select></div>
+    <div class="field"><label>Hospital *</label><input name="hospital" required placeholder="Enter requesting hospital"></div>
+    <div class="field"><label>Diagnosis *</label><input name="diagnosis" required placeholder="Enter patient diagnosis"></div>
+    <div class="field"><label>Contact Number *</label><input name="contactNumber" type="tel" required placeholder="09XXXXXXXXX"></div>
+    <div class="field"><label>Status / Originating Office *</label><input name="status" required placeholder="Type office / unit where request came from"></div>
    </div>
-   <div class="field"><label>Remarks / Clinical Notes (optional)</label><textarea name="remarks" placeholder="Additional request details"></textarea></div>
-   <div class="modalactions"><button type="button" class="btn btn-light" onclick="closeRequest()">Cancel</button><button type="submit" class="btn btn-primary">Save Request</button></div>
+   <div class="modalactions"><button type="button" class="btn btn-light" onclick="closeRequest()">Cancel</button><button type="submit" class="btn btn-primary" id="saveRequestBtn">Save Blood Request</button></div>
   </form>
  </div>
 </div>
@@ -98,18 +95,15 @@
   </div>
   <div class="panel">
    <div class="panelhead"><div><h3>Find Patient Record</h3><span>Search patient name, patient ID, or hospital</span></div></div>
-   <div class="searchrow"><div class="searchbox"><b>⌕</b><input id="search" placeholder="Search patient name or ID..." oninput="filterRows()"></div><div class="filters"><select id="bloodFilter" onchange="filterRows()"><option value="">All Blood Types</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select><select id="statusFilter" onchange="filterRows()"><option value="">All Status</option><option>Released</option><option>Pending</option><option>Partial</option></select></div></div>
+   <div class="searchrow"><div class="searchbox"><b>⌕</b><input id="search" placeholder="Search patient name or ID..." oninput="filterRows()"></div><div class="filters"><select id="bloodFilter" onchange="filterRows()"><option value="">All Blood Types</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select><input id="statusFilter" placeholder="Filter office / status" oninput="filterRows()" style="border:1px solid #dce5ed;border-radius:9px;padding:10px;font-size:12px;min-width:150px"></div></div>
   </div>
   <div class="panel">
-   <div class="panelhead"><h3>Recent Blood Requests</h3><span id="rowCount">Showing 6 records</span></div>
-   <div class="tablewrap"><table><thead><tr><th>Patient</th><th>Blood Type</th><th>Bags</th><th>Hospital</th><th>Requesting Doctor</th><th>Request Date</th><th>Status</th><th>Details</th></tr></thead><tbody id="rows">
-   <tr data-name="juan dela cruz br-2026-001 antipolo medical center" data-blood="O+" data-status="Released"><td><div class="patient">Juan Dela Cruz</div><div class="sub">BR-2026-001 • Antipolo Medical Center</div></td><td><span class="blood">O+</span></td><td>2 bags</td><td>Antipolo Medical Center</td><td>Dr. Santos</td><td>Dec 02, 2026</td><td><span class="status released">Released</span></td><td><button class="linkbtn" onclick="showProfile('Juan Dela Cruz','BR-2026-001','O+','3','Antipolo Medical Center')">View</button></td></tr>
-   <tr data-name="maria santos br-2026-002 rizal provincial hospital" data-blood="A+" data-status="Pending"><td><div class="patient">Maria Santos</div><div class="sub">BR-2026-002 • Rizal Provincial Hospital</div></td><td><span class="blood">A+</span></td><td>1 bag</td><td>Rizal Provincial Hospital</td><td>Dr. Reyes</td><td>Dec 03, 2026</td><td><span class="status pending">Pending</span></td><td><button class="linkbtn" onclick="showProfile('Maria Santos','BR-2026-002','A+','1','Rizal Provincial Hospital')">View</button></td></tr>
-   <tr data-name="pedro reyes br-2026-003 metro antipolo hospital" data-blood="B+" data-status="Partial"><td><div class="patient">Pedro Reyes</div><div class="sub">BR-2026-003 • Metro Antipolo Hospital</div></td><td><span class="blood">B+</span></td><td>3 bags</td><td>Metro Antipolo Hospital</td><td>Dr. Cruz</td><td>Dec 01, 2026</td><td><span class="status partial">Partial</span></td><td><button class="linkbtn" onclick="showProfile('Pedro Reyes','BR-2026-003','B+','2','Metro Antipolo Hospital')">View</button></td></tr>
-   <tr data-name="ana garcia br-2026-004 antipolo doctors hospital" data-blood="O-" data-status="Released"><td><div class="patient">Ana Garcia</div><div class="sub">BR-2026-004 • Antipolo Doctors Hospital</div></td><td><span class="blood">O-</span></td><td>1 bag</td><td>Antipolo Doctors Hospital</td><td>Dr. Garcia</td><td>Nov 29, 2026</td><td><span class="status released">Released</span></td><td><button class="linkbtn" onclick="showProfile('Ana Garcia','BR-2026-004','O-','2','Antipolo Doctors Hospital')">View</button></td></tr>
-   <tr data-name="roberto cruz br-2026-005 rizal provincial hospital" data-blood="AB+" data-status="Pending"><td><div class="patient">Roberto Cruz</div><div class="sub">BR-2026-005 • Rizal Provincial Hospital</div></td><td><span class="blood">AB+</span></td><td>2 bags</td><td>Rizal Provincial Hospital</td><td>Dr. Lim</td><td>Nov 28, 2026</td><td><span class="status pending">Pending</span></td><td><button class="linkbtn" onclick="showProfile('Roberto Cruz','BR-2026-005','AB+','1','Rizal Provincial Hospital')">View</button></td></tr>
-   <tr data-name="liza mendoza br-2026-006 antipolo medical center" data-blood="A-" data-status="Released"><td><div class="patient">Liza Mendoza</div><div class="sub">BR-2026-006 • Antipolo Medical Center</div></td><td><span class="blood">A-</span></td><td>2 bags</td><td>Antipolo Medical Center</td><td>Dr. Mendoza</td><td>Nov 27, 2026</td><td><span class="status released">Released</span></td><td><button class="linkbtn" onclick="showProfile('Liza Mendoza','BR-2026-006','A-','4','Antipolo Medical Center')">View</button></td></tr>
-   </tbody></table></div>
+   <div class="panelhead"><h3>Recent Blood Requests</h3><span id="rowCount">Showing records from Google Sheets</span></div>
+   <div class="tablewrap"><table><thead><tr>
+    <th>Patient Number</th><th>Patient Full Name</th><th>Age</th><th>Gender</th>
+    <th>Date Request</th><th>Units Requested</th><th>Blood Type</th><th>Barangay</th>
+    <th>Hospital</th><th>Diagnosis</th><th>Contact Number</th><th>Status / Office</th>
+   </tr></thead><tbody id="rows"><tr><td colspan="12" style="text-align:center;color:#81909f;padding:24px">Loading records from Google Sheets…</td></tr></tbody></table></div>
   </div>
   <div class="lower">
    <div class="panel"><div class="panelhead"><h3>Blood Type Tally</h3><span>Number of bags requested • sample distribution</span></div><div class="bars">
@@ -215,14 +209,14 @@
  <section id="other" class="panel hidden"><h3 id="otherTitle">Patient Records</h3><p style="color:#718096;font-size:13px">This section is represented in the sample UI. The live version will load records from Google Sheets.</p></section>
  <section id="settingsSection" class="panel hidden">
   <div class="panelhead"><h3>Settings – Change Password</h3><span>Administrator account</span></div>
-  <p style="font-size:12px;color:#718096">Change the demo login password used on this browser.</p>
+  <p style="font-size:12px;color:#718096">Change the administrator password stored securely in the Apps Script project.</p>
   <form id="changePasswordForm" style="max-width:460px">
    <div class="field"><label>Current Password</label><input id="currentDemoPassword" type="password" required placeholder="Enter current password"></div>
-   <div class="field"><label>New Password</label><input id="newDemoPassword" type="password" minlength="6" required placeholder="At least 6 characters"></div>
-   <div class="field"><label>Confirm New Password</label><input id="confirmDemoPassword" type="password" minlength="6" required placeholder="Re-enter new password"></div>
+   <div class="field"><label>New Password</label><input id="newDemoPassword" type="password" minlength="8" required placeholder="At least 8 characters"></div>
+   <div class="field"><label>Confirm New Password</label><input id="confirmDemoPassword" type="password" minlength="8" required placeholder="Re-enter new password"></div>
    <button class="btn btn-primary" type="submit">UPDATE PASSWORD</button>
   </form>
-  <p class="report-note">Demo only: password is stored in this browser. Production version will use secure server-side account management.</p>
+  <p class="report-note">The password is stored as a salted hash in Google Apps Script. Use a strong password and keep access limited to authorized staff.</p>
  </section>
  <div class="footer">© 2026 • Developed &amp; Maintained by Erwin R. Alincastre</div>
 </main>
@@ -233,43 +227,199 @@
 
 function updateReportPeriod(){let v=document.getElementById('reportPeriod').value,labels={daily:['18','31','17','Daily view • sample data','Today (sample)'],weekly:['74','129','63','Weekly view • sample data','This week (sample)'],monthly:['156','284','132','Monthly view • sample data','This month (sample)'],yearly:['1,865','3,420','1,248','Yearly view • sample data','This year (sample)']};let a=labels[v];document.getElementById('periodRequests').textContent=a[0];document.getElementById('periodBags').textContent=a[1];document.getElementById('periodPatients').textContent=a[2];document.getElementById('trendPeriod').textContent=a[3];document.getElementById('periodLabel').textContent=a[4]}
 
-function filterRows(){let q=document.getElementById('search').value.toLowerCase(),b=document.getElementById('bloodFilter').value,s=document.getElementById('statusFilter').value,n=0;document.querySelectorAll('#rows tr').forEach(r=>{let ok=r.dataset.name.includes(q)&&(!b||r.dataset.blood===b)&&(!s||r.dataset.status===s);r.style.display=ok?'':'none';if(ok)n++});document.getElementById('rowCount').textContent='Showing '+n+' record'+(n===1?'':'s')}
-function showProfile(name,id,blood,count,hospital,contact='Not provided',contactPerson='Not provided'){document.getElementById('profile').classList.add('show');document.getElementById('pname').textContent=name;document.getElementById('pid').textContent='Patient ID: '+id;document.getElementById('pblood').textContent=blood;document.getElementById('ptype').textContent=blood;document.getElementById('histblood').textContent=blood;document.getElementById('prequests').textContent=count;document.getElementById('phospital').textContent=hospital;document.getElementById('pcontact').textContent=contact||'Not provided';document.getElementById('pcontactperson').textContent=contactPerson||'Not provided';document.getElementById('avatar').textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('');document.getElementById('profile').scrollIntoView({behavior:'smooth'})}
+
+let bloodRequestCache = [];
+let adminSessionToken = sessionStorage.getItem('antipoloBloodAdminToken') || '';
+
+function escapeHtml(value){
+ return String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function formatDateDisplay(value){
+ if(!value)return '';
+ const d=new Date(value);
+ if(isNaN(d.getTime()))return String(value);
+ return d.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'2-digit'});
+}
+function filterRows(){
+ const q=(document.getElementById('search')?.value||'').toLowerCase();
+ const blood=document.getElementById('bloodFilter')?.value||'';
+ const office=(document.getElementById('statusFilter')?.value||'').toLowerCase();
+ let visible=0;
+ document.querySelectorAll('#rows tr[data-record="1"]').forEach(row=>{
+  const text=(row.dataset.search||'').toLowerCase();
+  const ok=text.includes(q)&&(!blood||row.dataset.blood===blood)&&(!office||(row.dataset.office||'').toLowerCase().includes(office));
+  row.style.display=ok?'':'none'; if(ok)visible++;
+ });
+ const counter=document.getElementById('rowCount');
+ if(counter)counter.textContent='Showing '+visible+' record'+(visible===1?'':'s');
+}
+function renderBloodRequests(records){
+ bloodRequestCache=Array.isArray(records)?records:[];
+ const tbody=document.getElementById('rows');
+ if(!tbody)return;
+ if(!bloodRequestCache.length){
+  tbody.innerHTML='<tr><td colspan="12" style="text-align:center;color:#81909f;padding:24px">No blood request records found. Click New Blood Request to add the first record.</td></tr>';
+ }else{
+  tbody.innerHTML=bloodRequestCache.map((r,i)=>{
+   const search=[r.patientNumber,r.patientName,r.age,r.gender,r.dateRequest,r.unitsRequested,r.bloodType,r.barangay,r.hospital,r.diagnosis,r.contactNumber,r.status].join(' ');
+   return `<tr data-record="1" data-search="${escapeHtml(search)}" data-blood="${escapeHtml(r.bloodType)}" data-office="${escapeHtml(r.status)}">
+    <td><b>${escapeHtml(r.patientNumber)}</b></td>
+    <td><div class="patient">${escapeHtml(r.patientName)}</div></td>
+    <td>${escapeHtml(r.age)}</td><td>${escapeHtml(r.gender)}</td>
+    <td>${escapeHtml(formatDateDisplay(r.dateRequest))}</td>
+    <td>${escapeHtml(r.unitsRequested)}</td>
+    <td><span class="blood">${escapeHtml(r.bloodType)}</span></td>
+    <td>${escapeHtml(r.barangay)}</td><td>${escapeHtml(r.hospital)}</td>
+    <td>${escapeHtml(r.diagnosis)}</td><td>${escapeHtml(r.contactNumber)}</td>
+    <td>${escapeHtml(r.status)}</td>
+   </tr>`;
+  }).join('');
+ }
+ const count=document.getElementById('rowCount');
+ if(count)count.textContent='Showing '+bloodRequestCache.length+' record'+(bloodRequestCache.length===1?'':'s');
+ filterRows();
+}
+function loadBloodRequests(){
+ if(!(window.google&&google.script&&google.script.run)){
+  const tbody=document.getElementById('rows');
+  if(tbody)tbody.innerHTML='<tr><td colspan="12" style="text-align:center;color:#a56b17;padding:24px">Google Sheets connection is available when this page is opened as an Apps Script Web App.</td></tr>';
+  return;
+ }
+ google.script.run.withSuccessHandler(renderBloodRequests).withFailureHandler(err=>{
+  const message=(err.message||String(err));
+  toast('Unable to load records: '+message);
+  if(message.toLowerCase().includes('session')) logout(false);
+ }).getBloodRequests(adminSessionToken);
+}
+function openRequest(){
+ document.getElementById('requestModal').classList.add('show');
+ const d=document.querySelector('#requestForm [name=dateRequest]');
+ if(d&&!d.value)d.value=new Date().toISOString().slice(0,10);
+}
+function closeRequest(){document.getElementById('requestModal').classList.remove('show')}
+document.getElementById('requestForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const form=e.currentTarget;
+ const payload=Object.fromEntries(new FormData(form).entries());
+ payload.age=Number(payload.age);
+ payload.unitsRequested=Number(payload.unitsRequested);
+ const btn=document.getElementById('saveRequestBtn');
+ btn.disabled=true;btn.textContent='Saving…';
+ if(window.google&&google.script&&google.script.run){
+  google.script.run.withSuccessHandler(result=>{
+   btn.disabled=false;btn.textContent='Save Blood Request';
+   closeRequest();form.reset();renderBloodRequests(result.records||[]);toast('Blood request saved to Google Sheets');
+  }).withFailureHandler(err=>{
+   btn.disabled=false;btn.textContent='Save Blood Request';toast('Save failed: '+(err.message||err));
+  }).saveBloodRequest(payload,adminSessionToken);
+ }else{
+  btn.disabled=false;btn.textContent='Save Blood Request';
+  toast('Open this page through the Apps Script Web App to save to Google Sheets.');
+ }
+});
+
+
+
+function toast(msg){
+ const t=document.getElementById('toast');
+ if(!t)return;
+ t.textContent=msg;t.classList.add('show');
+ setTimeout(()=>t.classList.remove('show'),2800);
+}
+function showProfile(name,id,blood,count,hospital,contact='',contactPerson=''){
+ const panel=document.getElementById('profile');
+ panel.classList.add('show');
+ document.getElementById('pname').textContent=name||'Patient';
+ document.getElementById('pid').textContent='Patient Number: '+(id||'');
+ document.getElementById('pblood').textContent=blood||'';
+ document.getElementById('ptype').textContent=blood||'';
+ document.getElementById('prequests').textContent=count||'1';
+ document.getElementById('phospital').textContent=hospital||'';
+ document.getElementById('avatar').textContent=(name||'P').split(' ').map(x=>x[0]).slice(0,2).join('');
+ panel.scrollIntoView({behavior:'smooth'});
+}
 function closeProfile(){document.getElementById('profile').classList.remove('show')}
-function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function enterDemo(token){
+ adminSessionToken=token||adminSessionToken;
+ if(adminSessionToken)sessionStorage.setItem('antipoloBloodAdminToken',adminSessionToken);
+ document.getElementById('loginScreen').style.display='none';
+ document.getElementById('mainApp').style.display='block';
+ window.scrollTo(0,0);loadBloodRequests();
+}
+function logout(callServer=true){
+ const oldToken=adminSessionToken;
+ adminSessionToken='';sessionStorage.removeItem('antipoloBloodAdminToken');
+ if(callServer&&oldToken&&window.google&&google.script&&google.script.run){
+  google.script.run.adminLogout(oldToken);
+ }
+ document.getElementById('mainApp').style.display='none';
+ document.getElementById('loginScreen').style.display='grid';
+ document.getElementById('loginPass').value='';
+ toast('You have been logged out');
+}
+document.getElementById('showPass').addEventListener('change',e=>{
+ document.getElementById('loginPass').type=e.target.checked?'text':'password';
+});
+document.getElementById('loginForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const u=document.getElementById('loginUser').value.trim();
+ const pw=document.getElementById('loginPass').value;
+ const btn=e.currentTarget.querySelector('button[type="submit"]');
+ if(!(window.google&&google.script&&google.script.run)){
+  alert('Please open the deployed Google Apps Script Web App URL to sign in.');return;
+ }
+ btn.disabled=true;btn.textContent='Signing in…';
+ google.script.run.withSuccessHandler(result=>{
+  btn.disabled=false;btn.textContent='SIGN IN';
+  enterDemo(result.token);
+ }).withFailureHandler(err=>{
+  btn.disabled=false;btn.textContent='SIGN IN';
+  alert(err.message||'Unable to sign in.');
+ }).adminLogin(u,pw);
+});
+function enterDemoDirect(){document.getElementById('loginForm').requestSubmit()}
+window.addEventListener('DOMContentLoaded',()=>{
+ if(adminSessionToken){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  loadBloodRequests();
+ }
+});
+document.getElementById('changePasswordForm')?.addEventListener('submit',e=>{
+ e.preventDefault();
+ const current=document.getElementById('currentDemoPassword').value;
+ const next=document.getElementById('newDemoPassword').value;
+ const confirm=document.getElementById('confirmDemoPassword').value;
+ if(next!==confirm){alert('New password and confirmation do not match.');return}
+ if(next.length<8){alert('New password must be at least 8 characters.');return}
+ const btn=e.currentTarget.querySelector('button[type="submit"]');
+ btn.disabled=true;btn.textContent='Updating…';
+ google.script.run.withSuccessHandler(result=>{
+  btn.disabled=false;btn.textContent='UPDATE PASSWORD';
+  e.target.reset();toast(result.message||'Admin password updated successfully.');
+ }).withFailureHandler(err=>{
+  btn.disabled=false;btn.textContent='UPDATE PASSWORD';
+  alert(err.message||'Unable to update password.');
+ }).changeAdminPassword(current,next,adminSessionToken);
+});
 document.querySelectorAll('.nav[data-view]').forEach(n=>n.addEventListener('click',()=>{
  document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));n.classList.add('active');
- let v=n.dataset.view;
+ const v=n.dataset.view;
  document.getElementById('dashboard').classList.toggle('hidden',v!=='dashboard');
  document.getElementById('profile').classList.remove('show');
  document.getElementById('reportsSection').classList.toggle('hidden',v!=='reports');
  document.getElementById('requestsSection').classList.toggle('hidden',v!=='requests');
  document.getElementById('settingsSection').classList.toggle('hidden',v!=='settings');
  document.getElementById('other').classList.toggle('hidden',v!=='patients');
- if(v==='requests'){let src=document.querySelector('#dashboard .tablewrap table'),mount=document.getElementById('requestsTableMount');if(src&&mount){mount.innerHTML='';mount.appendChild(src.cloneNode(true));}}
- let target=v==='reports'?'reportsSection':v==='requests'?'requestsSection':v==='settings'?'settingsSection':v==='patients'?'other':v==='dashboard'?'dashboard':null;
+ if(v==='requests'){
+  const src=document.querySelector('#dashboard .tablewrap table');
+  const mount=document.getElementById('requestsTableMount');
+  if(src&&mount){mount.innerHTML='';mount.appendChild(src.cloneNode(true));}
+ }
+ const target=v==='reports'?'reportsSection':v==='requests'?'requestsSection':v==='settings'?'settingsSection':v==='patients'?'other':v==='dashboard'?'dashboard':null;
  if(target)document.getElementById(target).scrollIntoView({behavior:'smooth'});
  if(v==='requests')openRequest();
 }));
-
-document.getElementById('showPass').addEventListener('change',e=>{document.getElementById('loginPass').type=e.target.checked?'text':'password'});
-function enterDemo(){localStorage.setItem('antipoloBloodDemoSession','active');document.getElementById('loginScreen').style.display='none';document.getElementById('mainApp').style.display='block';window.scrollTo(0,0)}
-function logout(){localStorage.removeItem('antipoloBloodDemoSession');document.getElementById('mainApp').style.display='none';document.getElementById('loginScreen').style.display='grid';document.getElementById('loginPass').value='';toast('You have been logged out')}
-window.addEventListener('DOMContentLoaded',()=>{if(localStorage.getItem('antipoloBloodDemoSession')==='active'){document.getElementById('loginScreen').style.display='none';document.getElementById('mainApp').style.display='block'}});
-document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();let u=document.getElementById('loginUser').value.trim().toLowerCase(),p=document.getElementById('loginPass').value;if(u==='admin'&&p===(localStorage.getItem('antipoloBloodDemoPassword')||'admin123')){enterDemo()}else{alert('Incorrect username or password. For first-time demo login use admin / admin123.')}});
-document.getElementById('changePasswordForm').addEventListener('submit',e=>{
- e.preventDefault();
- let current=document.getElementById('currentDemoPassword').value,next=document.getElementById('newDemoPassword').value,confirm=document.getElementById('confirmDemoPassword').value;
- let saved=localStorage.getItem('antipoloBloodDemoPassword')||'admin123';
- if(current!==saved){alert('Current password is incorrect.');return}
- if(next!==confirm){alert('New password and confirmation do not match.');return}
- if(next.length<6){alert('New password must be at least 6 characters.');return}
- localStorage.setItem('antipoloBloodDemoPassword',next);e.target.reset();toast('Demo password updated successfully');
-});
-
-function openRequest(){document.getElementById('requestModal').classList.add('show');let d=document.querySelector('#requestForm [name=date]');if(d&&!d.value)d.value=new Date().toISOString().slice(0,10)}
-function closeRequest(){document.getElementById('requestModal').classList.remove('show')}
-document.getElementById('requestForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),name=f.get('patient'),id=f.get('patientId')||('BR-DEMO-'+String(Date.now()).slice(-5)),blood=f.get('blood'),bags=f.get('bags'),hospital=f.get('hospital'),doctor=f.get('doctor'),date=f.get('date'),status=f.get('status'),contact=f.get('contactNumber'),contactPerson=f.get('contactPerson');let tr=document.createElement('tr');tr.dataset.name=(name+' '+id+' '+hospital+' '+doctor).toLowerCase();tr.dataset.blood=blood;tr.dataset.status=status;let badge=status==='Released'?'released':status==='Partial'?'partial':'pending';tr.innerHTML='<td><div class="patient"></div><div class="sub"></div></td><td><span class="blood"></span></td><td></td><td></td><td></td><td></td><td><span class="status"></span></td><td><button class="linkbtn" type="button">View</button></td>';tr.children[0].querySelector('.patient').textContent=name;tr.children[0].querySelector('.sub').textContent=id+' • '+hospital;tr.children[1].querySelector('.blood').textContent=blood;tr.children[2].textContent=bags+' bags';tr.children[3].textContent=hospital;tr.children[4].textContent=doctor;tr.children[5].textContent=date;tr.children[6].querySelector('.status').textContent=status;tr.children[6].querySelector('.status').classList.add(badge);tr.children[7].querySelector('button').onclick=()=>showProfile(name,id,blood,'1',hospital,contact,contactPerson);document.getElementById('rows').prepend(tr);closeRequest();e.target.reset();filterRows();toast('Sample request added to this page')});
 
 </script>
 </body>
