@@ -1,368 +1,175 @@
 /**
- * Antipolo City Health Office
- * Patient Blood Request Monitoring System
- * Google Apps Script backend
- *
- * Sheet tab: BLOOD_REQUESTS
- * Columns A-L are created automatically by setupBloodRequestSheet().
+ * Antipolo City Health Office Patient Blood Request Monitoring System
+ * Fresh Google Apps Script JSON API backend for Vercel-hosted index.html.
+ * Bind this script to the target Google Spreadsheet.
  */
-
-const CONFIG = {
+const APP = {
   SHEET_NAME: 'BLOOD_REQUESTS',
+  TIMEZONE: 'Asia/Manila',
   HEADERS: [
-    'Patient Number',                 // A
-    'Patient Full Name',              // B
-    'Age',                            // C
-    'Gender',                         // D
-    'Date Request',                   // E
-    'Number of Blood Units Request',  // F
-    'Blood Type',                     // G
-    'Barangay',                       // H
-    'Hospital',                       // I
-    'Diagnosis',                      // J
-    'Contact Number',                 // K
-    'Status / Originating Office'     // L
+    'Patient Number', 'Patient Full Name', 'Age', 'Gender', 'Date Request',
+    'Number of Blood Units Request', 'Blood Type', 'Barangay', 'Hospital',
+    'Diagnosis', 'Contact Number', 'Status / Originating Office'
   ],
-  TIMEZONE: 'Asia/Manila'
+  USERNAME: 'admin',
+  DEFAULT_PASSWORD: 'admin123',
+  SESSION_SECONDS: 21600
 };
 
-/**
- * Adds a shortcut menu when the spreadsheet is opened.
- */
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu('Blood Request System')
-    .addItem('Create / Update Column Headers', 'setupBloodRequestSheet')
+  SpreadsheetApp.getUi().createMenu('Blood Request System')
+    .addItem('Initialize / Check Sheet', 'initializeSystem')
     .addToUi();
 }
 
-/**
- * Run this function once from the Apps Script editor.
- * It creates the BLOOD_REQUESTS tab and writes the column labels.
- */
-function setupBloodRequestSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(CONFIG.SHEET_NAME);
-  if (!sheet) sheet = ss.insertSheet(CONFIG.SHEET_NAME);
-
-  const currentHeaders = sheet.getRange(1, 1, 1, CONFIG.HEADERS.length).getDisplayValues()[0];
-  const isBlank = currentHeaders.every(value => !String(value).trim());
-
-  if (isBlank) {
-    sheet.getRange(1, 1, 1, CONFIG.HEADERS.length).setValues([CONFIG.HEADERS]);
-  } else {
-    // Keep existing data intact; only refresh the header row.
-    sheet.getRange(1, 1, 1, CONFIG.HEADERS.length).setValues([CONFIG.HEADERS]);
-  }
-
-  sheet.setFrozenRows(1);
-  sheet.getRange(1, 1, 1, CONFIG.HEADERS.length)
-    .setBackground('#12365A')
-    .setFontColor('#FFFFFF')
-    .setFontWeight('bold')
-    .setWrap(true);
-  sheet.setRowHeight(1, 34);
-  sheet.setColumnWidth(1, 145);
-  sheet.setColumnWidth(2, 220);
-  sheet.setColumnWidth(3, 70);
-  sheet.setColumnWidth(4, 90);
-  sheet.setColumnWidth(5, 120);
-  sheet.setColumnWidth(6, 190);
-  sheet.setColumnWidth(7, 100);
-  sheet.setColumnWidth(8, 145);
-  sheet.setColumnWidth(9, 210);
-  sheet.setColumnWidth(10, 220);
-  sheet.setColumnWidth(11, 145);
-  sheet.setColumnWidth(12, 210);
-  sheet.getRange('E:E').setNumberFormat('dd-mmm-yyyy');
-  sheet.getRange('A:A').setNumberFormat('@');
-  sheet.getRange('K:K').setNumberFormat('@');
-  sheet.getRange('C:C').setNumberFormat('0');
-  sheet.getRange('F:F').setNumberFormat('0');
-
-  SpreadsheetApp.getUi().alert(
-    'Setup complete!\n\nThe BLOOD_REQUESTS sheet and A-L column labels are ready.'
-  );
-  return 'Setup complete';
+/** Run once manually in Apps Script and authorize spreadsheet access. */
+function initializeSystem() {
+  const sheet = ensureSheet_();
+  initializeAdmin_();
+  SpreadsheetApp.getUi().alert('Setup complete. BLOOD_REQUESTS sheet is ready. Initial login: admin / admin123. Change the password after first login.');
+  return sheet.getName();
 }
 
-/**
- * Health check for the Vercel-hosted frontend.
- * The user interface is hosted on Vercel, so this Apps Script project
- * does not need an HTML file named 'index'.
- */
+/** Public health check. No patient data is returned. */
 function doGet() {
-  return jsonOutput_({
-    success: true,
-    service: 'Antipolo City Health Office Patient Blood Request API',
-    status: 'online',
-    message: 'API is running. Open the Vercel website to use the dashboard.'
-  });
+  return json_({ success: true, status: 'online', service: 'Antipolo Blood Request API', version: '2.0' });
 }
 
-/** JSON API used by the Vercel-hosted frontend. */
+/** JSON endpoint called only by the Vercel serverless proxy. */
 function doPost(e) {
   try {
-    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const body = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const req = JSON.parse(body);
     let result;
-    switch (String(payload.action || '')) {
-      case 'login':
-        result = adminLogin(payload.username, payload.password);
-        break;
-      case 'getRecords':
-        result = { success: true, records: getBloodRequests(payload.sessionToken) };
-        break;
-      case 'saveRecord':
-        result = saveBloodRequest(payload.data, payload.sessionToken);
-        break;
-      case 'changePassword':
-        result = changeAdminPassword(payload.currentPassword, payload.newPassword, payload.sessionToken);
-        break;
-      case 'logout':
-        result = adminLogout(payload.sessionToken);
-        break;
-      default:
-        throw new Error('Unknown API action.');
+    switch (String(req.action || '')) {
+      case 'login': result = login_(req.username, req.password); break;
+      case 'getRecords': requireSession_(req.sessionToken); result = { records: listRecords_() }; break;
+      case 'saveRecord': requireSession_(req.sessionToken); result = saveRecord_(req.data || {}); break;
+      case 'changePassword': requireSession_(req.sessionToken); result = updatePassword_(req.currentPassword, req.newPassword); break;
+      case 'logout': logout_(req.sessionToken); result = { message: 'Logged out.' }; break;
+      default: throw new Error('Unknown action.');
     }
-    result = result || { success: true };
-    result.success = true;
-    return jsonOutput_(result);
-  } catch (error) {
-    return jsonOutput_({ success: false, error: error && error.message ? error.message : String(error) });
+    return json_(Object.assign({ success: true }, result || {}));
+  } catch (err) {
+    return json_({ success: false, error: err && err.message ? err.message : String(err) });
   }
 }
 
-function jsonOutput_(value) {
-  return ContentService.createTextOutput(JSON.stringify(value))
-    .setMimeType(ContentService.MimeType.JSON);
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function getRequestSheet_() {
+function ensureSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(CONFIG.SHEET_NAME);
-  if (!sheet) {
-    setupBloodRequestSheetSilent_();
-    sheet = ss.getSheetByName(CONFIG.SHEET_NAME);
+  if (!ss) throw new Error('No spreadsheet is bound to this Apps Script project. Open the spreadsheet, then Extensions > Apps Script.');
+  let sh = ss.getSheetByName(APP.SHEET_NAME);
+  if (!sh) sh = ss.insertSheet(APP.SHEET_NAME);
+  const current = sh.getRange(1, 1, 1, APP.HEADERS.length).getDisplayValues()[0];
+  if (current.every(v => !String(v).trim())) sh.getRange(1, 1, 1, APP.HEADERS.length).setValues([APP.HEADERS]);
+  else {
+    // Do not overwrite an existing header row or existing patient data automatically.
+    const same = APP.HEADERS.every((h, i) => String(current[i]).trim() === h);
+    if (!same) throw new Error('The BLOOD_REQUESTS header row does not match the required A-L layout. Back up the sheet, then correct row 1 before continuing.');
   }
-  return sheet;
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, APP.HEADERS.length).setBackground('#12365A').setFontColor('#FFFFFF').setFontWeight('bold').setWrap(true);
+  sh.setRowHeight(1, 36);
+  [145, 230, 75, 90, 125, 190, 100, 150, 210, 230, 150, 230].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.getRange('A:A').setNumberFormat('@');
+  sh.getRange('E:E').setNumberFormat('dd-mmm-yyyy');
+  sh.getRange('K:K').setNumberFormat('@');
+  return sh;
 }
 
-function setupBloodRequestSheetSilent_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(CONFIG.SHEET_NAME);
-  if (!sheet) sheet = ss.insertSheet(CONFIG.SHEET_NAME);
-  sheet.getRange(1, 1, 1, CONFIG.HEADERS.length).setValues([CONFIG.HEADERS]);
-  sheet.setFrozenRows(1);
-  sheet.getRange(1, 1, 1, CONFIG.HEADERS.length)
-    .setBackground('#12365A').setFontColor('#FFFFFF').setFontWeight('bold');
-  sheet.getRange('E:E').setNumberFormat('dd-mmm-yyyy');
-  sheet.getRange('A:A').setNumberFormat('@');
-  sheet.getRange('K:K').setNumberFormat('@');
+function initializeAdmin_() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('ADMIN_SALT') || !p.getProperty('ADMIN_HASH')) {
+    const salt = Utilities.getUuid();
+    p.setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash_(APP.DEFAULT_PASSWORD, salt) });
+  }
 }
 
-/** Returns all request records for the dashboard. */
-function getBloodRequests(sessionToken) {
-  requireAdminSession_(sessionToken);
-  const sheet = getRequestSheet_();
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return [];
-
-  const values = sheet.getRange(2, 1, lastRow - 1, CONFIG.HEADERS.length).getValues();
-  return values
-    .filter(row => row.some(value => value !== '' && value !== null))
-    .map(row => ({
-      patientNumber: String(row[0] || ''),
-      patientName: String(row[1] || ''),
-      age: row[2] === '' ? '' : Number(row[2]),
-      gender: String(row[3] || ''),
-      dateRequest: row[4] instanceof Date
-        ? Utilities.formatDate(row[4], CONFIG.TIMEZONE, 'yyyy-MM-dd')
-        : String(row[4] || ''),
-      unitsRequested: row[5] === '' ? '' : Number(row[5]),
-      bloodType: String(row[6] || ''),
-      barangay: String(row[7] || ''),
-      hospital: String(row[8] || ''),
-      diagnosis: String(row[9] || ''),
-      contactNumber: String(row[10] || ''),
-      status: String(row[11] || '')
-    }))
-    .reverse();
-}
-
-/** Validates and saves one blood request. */
-function saveBloodRequest(data, sessionToken) {
-  requireAdminSession_(sessionToken);
-  if (!data) throw new Error('No request data received.');
-
-  const record = {
-    patientNumber: clean_(data.patientNumber),
-    patientName: clean_(data.patientName),
-    age: Number(data.age),
-    gender: clean_(data.gender),
-    dateRequest: clean_(data.dateRequest),
-    unitsRequested: Number(data.unitsRequested),
-    bloodType: clean_(data.bloodType),
-    barangay: clean_(data.barangay),
-    hospital: clean_(data.hospital),
-    diagnosis: clean_(data.diagnosis),
-    contactNumber: clean_(data.contactNumber),
-    status: clean_(data.status)
-  };
-
-  const required = [
-    ['Patient Number', record.patientNumber],
-    ['Patient Full Name', record.patientName],
-    ['Age', data.age],
-    ['Gender', record.gender],
-    ['Date Request', record.dateRequest],
-    ['Number of Blood Units Request', data.unitsRequested],
-    ['Blood Type', record.bloodType],
-    ['Barangay', record.barangay],
-    ['Hospital', record.hospital],
-    ['Diagnosis', record.diagnosis],
-    ['Contact Number', record.contactNumber],
-    ['Status / Originating Office', record.status]
-  ];
-  required.forEach(([label, value]) => {
-    if (value === '' || value === null || value === undefined) {
-      throw new Error(label + ' is required.');
-    }
-  });
-
-  if (!Number.isInteger(record.age) || record.age < 0 || record.age > 120) {
-    throw new Error('Age must be a whole number from 0 to 120.');
-  }
-  if (!Number.isInteger(record.unitsRequested) || record.unitsRequested < 1) {
-    throw new Error('Number of blood units must be at least 1.');
-  }
-  if (!['Male', 'Female'].includes(record.gender)) {
-    throw new Error('Gender must be Male or Female.');
-  }
-  if (!['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].includes(record.bloodType)) {
-    throw new Error('Please select a valid blood type.');
-  }
-
-  const sheet = getRequestSheet_();
-  const lock = LockService.getDocumentLock();
-  lock.waitLock(10000);
-  try {
-    const lastRow = sheet.getLastRow();
-    if (lastRow >= 2) {
-      const existingNumbers = sheet.getRange(2, 1, lastRow - 1, 1)
-        .getDisplayValues().flat().map(value => String(value).trim().toLowerCase());
-      if (existingNumbers.includes(record.patientNumber.toLowerCase())) {
-        throw new Error('Patient Number already exists. Please use a unique patient number.');
-      }
-    }
-
-    const dateParts = record.dateRequest.split('-').map(Number);
-    if (dateParts.length !== 3 || !dateParts[0] || !dateParts[1] || !dateParts[2]) {
-      throw new Error('Please enter a valid request date.');
-    }
-    const requestDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-
-    const nextRow = sheet.getLastRow() + 1;
-    // Text fields are explicitly stored as text to preserve leading zeroes in phone numbers and IDs.
-    sheet.getRange(nextRow, 1, 1, CONFIG.HEADERS.length).setValues([[
-      "'" + record.patientNumber,
-      record.patientName,
-      record.age,
-      record.gender,
-      requestDate,
-      record.unitsRequested,
-      record.bloodType,
-      record.barangay,
-      record.hospital,
-      record.diagnosis,
-      "'" + record.contactNumber,
-      record.status
-    ]]);
-    sheet.getRange(nextRow, 1).setNumberFormat('@');
-    sheet.getRange(nextRow, 5).setNumberFormat('dd-mmm-yyyy');
-    sheet.getRange(nextRow, 11).setNumberFormat('@');
-  } finally {
-    lock.releaseLock();
-  }
-
-  return {
-    success: true,
-    message: 'Blood request saved successfully.',
-    records: getBloodRequests(sessionToken)
-  };
-}
-
-
-// ---------------- ADMIN AUTHENTICATION ----------------
-// Initial account: admin / admin123. The password is stored as a salted SHA-256 hash,
-// never as plain text. Change it immediately after the first login.
-const AUTH_CONFIG = {
-  USERNAME: 'admin',
-  DEFAULT_PASSWORD: 'admin123',
-  SESSION_TTL_SECONDS: 21600 // 6 hours
-};
-
-function adminLogin(username, password) {
-  const user = clean_(username).toLowerCase();
-  const pass = String(password === null || password === undefined ? '' : password);
-  if (user !== AUTH_CONFIG.USERNAME) throw new Error('Invalid username or password.');
-
-  const props = PropertiesService.getScriptProperties();
-  let salt = props.getProperty('ADMIN_PASSWORD_SALT');
-  let savedHash = props.getProperty('ADMIN_PASSWORD_HASH');
-  if (!salt || !savedHash) {
-    salt = Utilities.getUuid();
-    savedHash = passwordHash_(AUTH_CONFIG.DEFAULT_PASSWORD, salt);
-    props.setProperties({ ADMIN_PASSWORD_SALT: salt, ADMIN_PASSWORD_HASH: savedHash });
-  }
-  if (passwordHash_(pass, salt) !== savedHash) throw new Error('Invalid username or password.');
-
+function login_(username, password) {
+  initializeAdmin_();
+  if (String(username || '').trim().toLowerCase() !== APP.USERNAME) throw new Error('Invalid username or password.');
+  const p = PropertiesService.getScriptProperties();
+  const salt = p.getProperty('ADMIN_SALT');
+  if (hash_(String(password || ''), salt) !== p.getProperty('ADMIN_HASH')) throw new Error('Invalid username or password.');
   const token = Utilities.getUuid() + Utilities.getUuid();
-  CacheService.getScriptCache().put('ADMIN_SESSION_' + token, 'admin', AUTH_CONFIG.SESSION_TTL_SECONDS);
-  return { success: true, token: token, username: AUTH_CONFIG.USERNAME };
+  CacheService.getScriptCache().put('BR_SESSION_' + token, 'admin', APP.SESSION_SECONDS);
+  return { token: token, username: APP.USERNAME, message: 'Login successful.' };
 }
 
-function changeAdminPassword(currentPassword, newPassword, sessionToken) {
-  requireAdminSession_(sessionToken);
-  const current = String(currentPassword === null || currentPassword === undefined ? '' : currentPassword);
-  const next = String(newPassword === null || newPassword === undefined ? '' : newPassword);
+function requireSession_(token) {
+  if (!token || CacheService.getScriptCache().get('BR_SESSION_' + String(token)) !== 'admin') {
+    throw new Error('Your session has expired. Please sign in again.');
+  }
+}
+
+function logout_(token) {
+  if (token) CacheService.getScriptCache().remove('BR_SESSION_' + String(token));
+}
+
+function updatePassword_(currentPassword, newPassword) {
+  const next = String(newPassword || '');
   if (next.length < 8) throw new Error('New password must be at least 8 characters.');
-  if (next === AUTH_CONFIG.DEFAULT_PASSWORD) throw new Error('Please choose a password other than the default password.');
-
-  const props = PropertiesService.getScriptProperties();
-  const salt = props.getProperty('ADMIN_PASSWORD_SALT');
-  const savedHash = props.getProperty('ADMIN_PASSWORD_HASH');
-  if (!salt || !savedHash || passwordHash_(current, salt) !== savedHash) {
-    throw new Error('Current password is incorrect.');
-  }
-  const newSalt = Utilities.getUuid();
-  props.setProperties({ ADMIN_PASSWORD_SALT: newSalt, ADMIN_PASSWORD_HASH: passwordHash_(next, newSalt) });
-  return { success: true, message: 'Admin password updated successfully.' };
+  if (next === APP.DEFAULT_PASSWORD) throw new Error('Choose a password other than the initial password.');
+  const p = PropertiesService.getScriptProperties();
+  const oldSalt = p.getProperty('ADMIN_SALT');
+  if (!oldSalt || hash_(String(currentPassword || ''), oldSalt) !== p.getProperty('ADMIN_HASH')) throw new Error('Current password is incorrect.');
+  const salt = Utilities.getUuid();
+  p.setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash_(next, salt) });
+  return { message: 'Administrator password changed successfully.' };
 }
 
-function adminLogout(sessionToken) {
-  if (sessionToken) CacheService.getScriptCache().remove('ADMIN_SESSION_' + sessionToken);
-  return { success: true };
+function hash_(password, salt) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(salt) + ':' + String(password), Utilities.Charset.UTF_8);
+  return bytes.map(b => ('0' + ((b < 0 ? b + 256 : b).toString(16))).slice(-2)).join('');
 }
 
-function requireAdminSession_(sessionToken) {
-  const token = String(sessionToken || '');
-  if (!token || CacheService.getScriptCache().get('ADMIN_SESSION_' + token) !== 'admin') {
-    throw new Error('Your session has expired. Please log in again.');
-  }
+function listRecords_() {
+  const sh = ensureSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 12).getValues().filter(r => r.some(v => v !== '' && v !== null)).map(r => ({
+    patientNumber: String(r[0] || ''), patientName: String(r[1] || ''), age: r[2] === '' ? '' : Number(r[2]),
+    gender: String(r[3] || ''), dateRequest: r[4] instanceof Date ? Utilities.formatDate(r[4], APP.TIMEZONE, 'yyyy-MM-dd') : String(r[4] || ''),
+    unitsRequested: r[5] === '' ? 0 : Number(r[5]), bloodType: String(r[6] || ''), barangay: String(r[7] || ''),
+    hospital: String(r[8] || ''), diagnosis: String(r[9] || ''), contactNumber: String(r[10] || ''), status: String(r[11] || '')
+  })).reverse();
 }
 
-function passwordHash_(password, salt) {
-  const bytes = Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256,
-    String(salt) + ':' + String(password),
-    Utilities.Charset.UTF_8
-  );
-  return bytes.map(function (b) {
-    const value = (b < 0 ? b + 256 : b).toString(16);
-    return value.length === 1 ? '0' + value : value;
-  }).join('');
-}
+function saveRecord_(d) {
+  const fields = ['patientNumber','patientName','age','gender','dateRequest','unitsRequested','bloodType','barangay','hospital','diagnosis','contactNumber','status'];
+  fields.forEach(k => { if (d[k] === undefined || d[k] === null || String(d[k]).trim() === '') throw new Error('Please complete all fields. Missing: ' + k); });
+  const age = Number(d.age), units = Number(d.unitsRequested);
+  if (!Number.isInteger(age) || age < 0 || age > 120) throw new Error('Age must be a whole number from 0 to 120.');
+  if (!Number.isInteger(units) || units < 1) throw new Error('Blood units must be at least 1.');
+  if (!['Male','Female'].includes(String(d.gender))) throw new Error('Select Male or Female.');
+  if (!['A+','A-','B+','B-','AB+','AB-','O+','O-'].includes(String(d.bloodType))) throw new Error('Select a valid blood type.');
+  const dateParts = String(d.dateRequest).split('-').map(Number);
+  if (dateParts.length !== 3 || !dateParts[0] || dateParts[1] < 1 || dateParts[1] > 12 || dateParts[2] < 1 || dateParts[2] > 31) throw new Error('Enter a valid request date.');
+  const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+  if (date.getFullYear() !== dateParts[0] || date.getMonth() !== dateParts[1] - 1 || date.getDate() !== dateParts[2]) throw new Error('Enter a valid request date.');
 
-function clean_(value) {
-  return String(value === null || value === undefined ? '' : value).trim();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = ensureSheet_();
+    const patientNo = String(d.patientNumber).trim();
+    const last = sh.getLastRow();
+    if (last >= 2) {
+      const exists = sh.getRange(2, 1, last - 1, 1).getDisplayValues().flat().some(v => v.trim().toLowerCase() === patientNo.toLowerCase());
+      if (exists) throw new Error('Patient Number already exists.');
+    }
+    const row = sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, 12).setValues([[
+      patientNo, String(d.patientName).trim(), age, String(d.gender), date, units, String(d.bloodType),
+      String(d.barangay).trim(), String(d.hospital).trim(), String(d.diagnosis).trim(), String(d.contactNumber).trim(), String(d.status).trim()
+    ]]);
+    sh.getRange(row, 1).setNumberFormat('@');
+    sh.getRange(row, 5).setNumberFormat('dd-mmm-yyyy');
+    sh.getRange(row, 11).setNumberFormat('@');
+  } finally { lock.releaseLock(); }
+  return { message: 'Blood request saved.', records: listRecords_() };
 }

@@ -1,37 +1,50 @@
 ANTIPOLO CITY HEALTH OFFICE - PATIENT BLOOD REQUEST MONITORING SYSTEM
-VERCEL + GOOGLE APPS SCRIPT DEPLOYMENT
+Fresh Vercel + Google Apps Script setup
 
 FILES
-- index.html       Frontend page for Vercel
-- api/blood.js     Vercel serverless proxy to Google Apps Script
-- Code.gs          Google Apps Script backend
+- index.html       Vercel frontend
+- Code.gs          Google Apps Script JSON API backend
+- api/blood.js     Vercel serverless proxy
 
-1) GOOGLE APPS SCRIPT
-- Open the Apps Script project connected to your BLOOD_REQUESTS spreadsheet.
-- Replace Code.gs with the supplied Code.gs.
-- The Apps Script project does NOT need an HTML file. doGet() now returns a small JSON health-check response; the actual dashboard is hosted on Vercel.
-- Save, then Deploy > Manage deployments > Edit > New version > Deploy.
-- Use the deployed Web App URL ending in /exec. Set deployment to Execute as: Me and Who has access: Anyone, then deploy a New version. The API still requires admin login/session token for records and changes.
+GITHUB PROJECT STRUCTURE
+/ (repository root)
+  index.html
+  Code.gs                 (reference copy; deploy its contents in Apps Script)
+  /api
+    blood.js
 
-2) VERCEL PROJECT FILES
-- Put index.html in the project root.
-- Put blood.js inside a folder named api (so the path is api/blood.js).
-- Commit and push to GitHub, then let Vercel redeploy.
+GOOGLE APPS SCRIPT SETUP
+1. Open the Google Spreadsheet that will store patient blood requests.
+2. Open Extensions > Apps Script. This should be a script bound to that spreadsheet.
+3. Replace the entire Code.gs with the supplied Code.gs.
+4. Save.
+5. In the function dropdown, select initializeSystem and click Run.
+6. Approve the requested Google Spreadsheet permissions.
+7. Confirm a tab named BLOOD_REQUESTS exists and row 1 has the exact A-L headers.
+8. Deploy > New deployment > Web app.
+   Execute as: Me
+   Who has access: Anyone
+   Deploy and copy the URL ending /exec.
+9. Every time Code.gs changes: Deploy > Manage deployments > Edit > Version > New version > Deploy.
+   Keep the same deployment URL when updating an existing deployment.
 
-3) VERCEL ENVIRONMENT VARIABLE
-In Vercel > Project > Settings > Environment Variables, add:
-Name: GAS_WEB_APP_URL
-Value: https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec
-Use the clean /exec URL only; do not append ?utm_source=...
-Enable it for Production (and Preview if needed), save, then redeploy.
+VERCEL SETUP
+1. Commit index.html at repository root.
+2. Commit api/blood.js at /api/blood.js.
+3. In Vercel > Project > Settings > Environment Variables add:
+   Name: GAS_WEB_APP_URL
+   Value: the new deployed Apps Script URL ending /exec (no query parameters).
+4. Save and redeploy Vercel.
+5. Visit the Vercel site. Do not open index.html as a local file; /api/blood is a Vercel serverless route.
 
-4) LOGIN
-Initial username: admin
-Initial password: admin123
-Change the password immediately in Settings > Change Password.
+INITIAL LOGIN
+Username: admin
+Password: admin123
+Change the password immediately from Settings after first login.
+The password hash and salt are stored in Apps Script Script Properties.
 
-NOTES
-- Frontend requests go to the same-origin Vercel /api/blood endpoint. Vercel forwards them server-to-server to Apps Script, avoiding browser CORS issues.
-- Dashboard and reports are computed from actual Google Sheets rows. Hard-coded sample patients, counts, charts and activity entries were removed.
-- Existing rows in your spreadsheet are NOT deleted. Review and manually remove any test rows in BLOOD_REQUESTS only if you confirm they are demo/test records.
-- Restrict access to authorized personnel. Patient records contain sensitive personal and health information.
+IMPORTANT
+- The Apps Script Web App must be deployed as Execute as Me and accessible to Anyone for the Vercel server-to-server request to reach it. This is a deployment access setting, not a substitute for the application's admin login.
+- Do not share the Vercel URL publicly. Patient data is sensitive. Restrict distribution to authorized personnel and obtain organizational approval before production use.
+- initializeSystem does not delete patient rows. It creates the tab if missing and checks that existing row 1 matches the required A-L headers. Back up the spreadsheet before any manual header corrections.
+- This version uses one administrator account. It does not yet provide individual staff accounts or audit logs.
