@@ -86,11 +86,18 @@ function setupBloodRequestSheet() {
   return 'Setup complete';
 }
 
-/** Serves index.html as the Apps Script web app. */
+/**
+ * Health check for the Vercel-hosted frontend.
+ * The user interface is hosted on Vercel, so this Apps Script project
+ * does not need an HTML file named 'index'.
+ */
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('Antipolo City Health Office Patient Blood Request Monitoring System')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  return jsonOutput_({
+    success: true,
+    service: 'Antipolo City Health Office Patient Blood Request API',
+    status: 'online',
+    message: 'API is running. Open the Vercel website to use the dashboard.'
+  });
 }
 
 /** JSON API used by the Vercel-hosted frontend. */

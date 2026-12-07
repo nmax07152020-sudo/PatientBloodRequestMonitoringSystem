@@ -9,9 +9,9 @@ FILES
 1) GOOGLE APPS SCRIPT
 - Open the Apps Script project connected to your BLOOD_REQUESTS spreadsheet.
 - Replace Code.gs with the supplied Code.gs.
-- Keep the HTML file named "index" in the Apps Script project if you still want its own /exec URL to show the HTML login page.
+- The Apps Script project does NOT need an HTML file. doGet() now returns a small JSON health-check response; the actual dashboard is hosted on Vercel.
 - Save, then Deploy > Manage deployments > Edit > New version > Deploy.
-- Use the deployed Web App URL ending in /exec. Configure access so the Vercel server can call it; the app's API still requires the admin login/session token for data operations.
+- Use the deployed Web App URL ending in /exec. Set deployment to Execute as: Me and Who has access: Anyone, then deploy a New version. The API still requires admin login/session token for records and changes.
 
 2) VERCEL PROJECT FILES
 - Put index.html in the project root.
